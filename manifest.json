@@ -1,0 +1,17 @@
+{
+  "name": "단어 퀴즈",
+  "short_name": "단어퀴즈",
+  "description": "HSK 단어장 퀴즈 앱",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#111111",
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect width='192' height='192' rx='32' fill='%23111'/><text x='96' y='130' font-size='100' text-anchor='middle' fill='white'>字</text></svg>",
+      "sizes": "192x192",
+      "type": "image/svg+xml"
+    }
+  ]
+}

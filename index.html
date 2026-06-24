@@ -1,0 +1,667 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#111111" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="단어퀴즈" />
+  <title>단어 퀴즈</title>
+  <link rel="manifest" href="manifest.json" />
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'><rect width='180' height='180' rx='40' fill='%23111'/><text x='90' y='125' font-size='95' text-anchor='middle' fill='white'>字</text></svg>" />
+
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body { height: 100%; background: #f5f5f7; font-family: -apple-system, 'Apple SD Gothic Neo', 'Noto Sans KR', sans-serif; }
+    #app { max-width: 480px; margin: 0 auto; padding: env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0); min-height: 100vh; }
+
+    .screen { display: none; padding: 1.5rem 1rem 6rem; }
+    .screen.active { display: block; }
+
+    /* 뒤로 / 헤더 */
+    .back-btn { background: none; border: none; font-size: 20px; cursor: pointer; color: #444; padding: 0; line-height: 1; }
+    .screen-header { display: flex; align-items: center; gap: 10px; margin-bottom: 24px; }
+    .screen-header h1 { font-size: 17px; font-weight: 700; }
+
+    /* 버튼 */
+    .btn { width: 100%; padding: 14px; font-size: 15px; font-weight: 600; border: none; border-radius: 14px; cursor: pointer; transition: opacity .15s; letter-spacing: -.2px; }
+    .btn:active { opacity: .75; }
+    .btn-primary { background: #111; color: #fff; }
+    .btn-outline { background: #fff; color: #111; border: 1.5px solid #ddd; }
+    .btn-ghost { background: transparent; color: #888; border: 1px solid #e5e5e5; }
+    .btn:disabled { background: #e0e0e0; color: #aaa; cursor: default; }
+    .btn-stack { display: flex; flex-direction: column; gap: 8px; }
+
+    /* 홈 */
+    .home-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 24px; }
+    .home-title { font-size: 22px; font-weight: 700; margin-bottom: 3px; letter-spacing: -.5px; }
+    .home-sub { font-size: 13px; color: #999; }
+    .new-set-btn { padding: 9px 16px; font-size: 13px; font-weight: 600; background: #111; color: #fff; border: none; border-radius: 10px; cursor: pointer; white-space: nowrap; }
+
+    /* 빈 상태 */
+    .empty-state { text-align: center; padding: 4rem 1rem; border: 1.5px dashed #e0e0e0; border-radius: 18px; }
+    .empty-icon { font-size: 38px; margin-bottom: 12px; }
+    .empty-title { font-size: 14px; color: #777; margin-bottom: 6px; font-weight: 600; }
+    .empty-desc { font-size: 13px; color: #aaa; line-height: 1.65; }
+
+    /* 세트 카드 */
+    .set-card { background: #fff; border-radius: 16px; padding: 16px; margin-bottom: 10px; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+    .set-card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 10px; }
+    .set-card-left { flex: 1; }
+    .set-name { font-size: 16px; font-weight: 700; margin-bottom: 3px; letter-spacing: -.3px; }
+    .set-meta { font-size: 12px; color: #aaa; }
+    .set-type-badges { display: flex; gap: 5px; margin-top: 5px; }
+    .type-badge { font-size: 11px; font-weight: 500; padding: 2px 8px; border-radius: 20px; }
+    .type-badge.vocab { background: #eef3ff; color: #4466cc; }
+    .type-badge.textbook { background: #fff0e8; color: #cc6622; }
+    .delete-btn { background: none; border: none; color: #ccc; cursor: pointer; font-size: 18px; padding: 0 0 0 8px; }
+    .char-chips { display: flex; gap: 5px; flex-wrap: wrap; margin-bottom: 12px; }
+    .char-chip { font-size: 13px; background: #f5f5f7; border-radius: 6px; padding: 2px 8px; color: #333; }
+    .chip-more { font-size: 12px; color: #bbb; align-self: center; }
+    .start-btn { width: 100%; padding: 11px; font-size: 14px; font-weight: 600; background: #111; color: #fff; border: none; border-radius: 11px; cursor: pointer; }
+
+    /* 새 세트 */
+    .info-box { background: #f0f4ff; border-radius: 12px; padding: 13px 15px; margin-bottom: 18px; font-size: 13px; }
+    .info-box strong { display: block; margin-bottom: 5px; color: #3355bb; }
+    .info-box p { color: #556; line-height: 1.7; }
+    .form-label { font-size: 12px; font-weight: 600; color: #777; display: block; margin-bottom: 7px; letter-spacing: .2px; text-transform: uppercase; }
+    .form-input { width: 100%; padding: 12px 13px; font-size: 15px; border: 1.5px solid #e5e5e5; border-radius: 11px; outline: none; font-family: inherit; background: #fff; }
+    .form-input:focus { border-color: #111; }
+    .form-textarea { width: 100%; height: 150px; padding: 11px 13px; font-size: 12px; border: 1.5px solid #e5e5e5; border-radius: 11px; outline: none; font-family: monospace; resize: vertical; line-height: 1.6; background: #fff; }
+    .form-textarea:focus { border-color: #111; }
+    .form-group { margin-bottom: 16px; }
+
+    /* 타입 선택 토글 */
+    .type-toggle { display: flex; background: #f0f0f2; border-radius: 10px; padding: 3px; margin-bottom: 16px; }
+    .type-toggle-btn { flex: 1; padding: 8px; font-size: 13px; font-weight: 600; border: none; border-radius: 8px; cursor: pointer; background: transparent; color: #888; transition: all .15s; }
+    .type-toggle-btn.active { background: #fff; color: #111; box-shadow: 0 1px 4px rgba(0,0,0,.1); }
+
+    .error-box { background: #fff5f5; border: 1px solid #fcc; border-radius: 10px; padding: 9px 13px; margin-bottom: 12px; font-size: 13px; color: #c00; }
+    .success-box { background: #f0fae0; border: 1px solid #b8e870; border-radius: 12px; padding: 11px 14px; margin-bottom: 14px; }
+    .success-box p { font-size: 13px; font-weight: 600; color: #3a7000; margin-bottom: 8px; }
+    .preview-chips { display: flex; gap: 5px; flex-wrap: wrap; }
+    .preview-chip { font-size: 13px; background: #fff; border: 1px solid #b8e870; border-radius: 6px; padding: 2px 8px; }
+
+    /* 퀴즈 선택 (세트/필터 선택) */
+    .quiz-select-section { margin-bottom: 20px; }
+    .section-label { font-size: 12px; font-weight: 600; color: #999; letter-spacing: .3px; text-transform: uppercase; margin-bottom: 10px; }
+    .day-checkboxes { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+    .day-check-item { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 12px; padding: 13px 14px; box-shadow: 0 1px 3px rgba(0,0,0,.05); cursor: pointer; }
+    .day-check-item input[type=checkbox] { width: 18px; height: 18px; cursor: pointer; accent-color: #111; }
+    .day-check-label { flex: 1; }
+    .day-check-name { font-size: 14px; font-weight: 600; }
+    .day-check-meta { font-size: 12px; color: #aaa; margin-top: 2px; }
+    .day-check-badges { display: flex; gap: 4px; margin-top: 4px; }
+
+    .filter-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+    .filter-pill { padding: 7px 14px; font-size: 13px; font-weight: 500; border-radius: 20px; border: 1.5px solid #e0e0e0; background: #fff; cursor: pointer; color: #666; transition: all .12s; }
+    .filter-pill.active { background: #111; color: #fff; border-color: #111; }
+
+    .quiz-start-info { background: #f5f5f7; border-radius: 12px; padding: 12px 14px; margin-bottom: 16px; font-size: 13px; color: #666; text-align: center; }
+    .quiz-start-info strong { color: #111; }
+
+    /* 모드 선택 */
+    .mode-subtitle { font-size: 14px; color: #999; margin-bottom: 22px; text-align: center; }
+    .mode-card { width: 100%; background: #fff; border: 1.5px solid #ebebeb; border-radius: 16px; padding: 18px; margin-bottom: 10px; cursor: pointer; text-align: left; transition: border-color .15s, box-shadow .15s; box-shadow: 0 1px 3px rgba(0,0,0,.04); }
+    .mode-card:hover { border-color: #bbb; box-shadow: 0 3px 14px rgba(0,0,0,.08); }
+    .mode-card:active { opacity: .8; }
+    .mode-card-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 14px; }
+    .mode-title { font-size: 15px; font-weight: 700; margin-bottom: 4px; }
+    .mode-desc { font-size: 13px; color: #999; line-height: 1.5; }
+    .mode-arrow { font-size: 16px; color: #ccc; margin-top: 2px; }
+    .mode-preview { background: #f5f5f7; border-radius: 10px; padding: 14px; text-align: center; }
+    .mode-preview-char { font-size: 34px; margin-bottom: 4px; }
+    .mode-preview-reading { font-size: 13px; color: #888; }
+
+    /* 퀴즈 */
+    .quiz-nav { display: flex; align-items: center; gap: 10px; margin-bottom: 16px; }
+    .progress-bar-wrap { flex: 1; height: 3px; background: #e8e8e8; border-radius: 2px; }
+    .progress-bar { height: 3px; background: #111; border-radius: 2px; transition: width .3s; }
+    .quiz-counter { font-size: 13px; color: #aaa; min-width: 44px; text-align: right; }
+    .quiz-badge-row { display: flex; justify-content: center; align-items: center; gap: 8px; margin-bottom: 18px; }
+    .quiz-set-name { font-size: 12px; color: #bbb; }
+    .quiz-mode-badge { font-size: 11px; padding: 2px 9px; border-radius: 20px; font-weight: 500; }
+
+    .hanja-card { background: #fff; border-radius: 20px; padding: 3rem 1rem 2.5rem; text-align: center; margin-bottom: 16px; box-shadow: 0 1px 6px rgba(0,0,0,.06); }
+    .hanja-char { font-size: 80px; line-height: 1.1; margin-bottom: 12px; }
+    .hanja-reading { font-size: 15px; height: 22px; color: #999; }
+    .hanja-reading.hidden { color: transparent; user-select: none; }
+
+    .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 9px; margin-bottom: 12px; }
+    .option-btn { padding: 15px 10px; font-size: 14px; background: #fff; border: 1.5px solid #e8e8e8; border-radius: 13px; cursor: pointer; color: #222; line-height: 1.4; font-family: inherit; box-shadow: 0 1px 3px rgba(0,0,0,.04); transition: border-color .1s; }
+    .option-btn:active:not(:disabled) { opacity: .7; }
+    .option-btn.correct { background: #eafac0; border-color: #90d020; color: #2a5800; }
+    .option-btn.wrong { background: #feeaea; border-color: #e06060; color: #6a1010; }
+    .option-btn:disabled { cursor: default; }
+
+    .feedback { padding: 11px 15px; border-radius: 11px; margin-bottom: 12px; font-size: 14px; font-weight: 600; }
+    .feedback.correct { background: #eafac0; color: #2a5800; }
+    .feedback.wrong { background: #feeaea; color: #6a1010; }
+    .feedback-reading { font-size: 13px; font-weight: 400; opacity: .75; margin-left: 7px; }
+
+    /* 결과 */
+    .result-header { text-align: center; padding-top: 1rem; margin-bottom: 28px; }
+    .result-emoji { font-size: 48px; margin-bottom: 10px; }
+    .result-set-name { font-size: 12px; color: #bbb; margin-bottom: 6px; }
+    .result-score { font-size: 58px; font-weight: 700; line-height: 1; letter-spacing: -2px; }
+    .result-score span { font-size: 24px; color: #ccc; font-weight: 400; }
+    .result-pct { font-size: 14px; color: #999; margin-top: 8px; }
+
+    .result-toggle-row { display: flex; gap: 8px; margin-bottom: 14px; }
+    .result-toggle-btn { flex: 1; padding: 10px; font-size: 13px; font-weight: 600; border-radius: 11px; border: 1.5px solid #e5e5e5; background: #fff; cursor: pointer; color: #999; transition: all .12s; }
+    .result-toggle-btn.active-ok { background: #eafac0; border-color: #90d020; color: #2a5800; }
+    .result-toggle-btn.active-fail { background: #feeaea; border-color: #e06060; color: #6a1010; }
+
+    .result-list { margin-bottom: 18px; max-height: 320px; overflow-y: auto; }
+    .result-item { display: flex; align-items: center; gap: 12px; padding: 11px 13px; border-radius: 12px; margin-bottom: 6px; }
+    .result-item.ok { background: #f4fce0; }
+    .result-item.fail { background: #fff3f3; }
+    .result-char { font-size: 22px; min-width: 36px; }
+    .result-info { flex: 1; }
+    .result-meaning { font-size: 14px; font-weight: 500; }
+    .result-reading { font-size: 12px; color: #aaa; margin-top: 1px; }
+    .result-icon { font-size: 15px; }
+    .result-empty { text-align: center; padding: 1.5rem; font-size: 14px; color: #bbb; }
+  </style>
+</head>
+<body>
+<div id="app">
+
+  <!-- ── 홈 -->
+  <div id="homeScreen" class="screen active">
+    <div class="home-header">
+      <div>
+        <div class="home-title">단어 퀴즈</div>
+        <div class="home-sub">추출한 단어로 퀴즈를 풀어보세요</div>
+      </div>
+      <button class="new-set-btn" id="newSetBtn">+ 새 세트</button>
+    </div>
+    <div id="setList"></div>
+  </div>
+
+  <!-- ── 새 세트 -->
+  <div id="newScreen" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
+      <h1>새 세트 추가</h1>
+    </div>
+    <div class="info-box">
+      <strong>사용 방법</strong>
+      <p>Claude 채팅에 단어장 사진을 올리고<br>"퀴즈 JSON 만들어줘" 라고 하세요.<br>받은 JSON을 아래에 붙여넣으세요.</p>
+    </div>
+    <div class="form-group">
+      <label class="form-label">세트 이름</label>
+      <input id="setNameInput" class="form-input" placeholder="예: Day 1, Day 2..." />
+    </div>
+    <div class="form-group">
+      <label class="form-label">단어 종류</label>
+      <div class="type-toggle">
+        <button class="type-toggle-btn active" id="typeVocab" onclick="setType('vocab')">단어장</button>
+        <button class="type-toggle-btn" id="typeTextbook" onclick="setType('textbook')">교재 표현</button>
+      </div>
+    </div>
+    <div class="form-group">
+      <label class="form-label">JSON 붙여넣기</label>
+      <textarea id="jsonInput" class="form-textarea" placeholder='[{"char":"你好","reading":"nǐ hǎo","meaning":"안녕하세요","distractors":["감사합니다","죄송합니다","잘 가요"]}]' oninput="handleJsonInput()"></textarea>
+    </div>
+    <div id="jsonError" class="error-box" style="display:none"></div>
+    <div id="jsonPreview" class="success-box" style="display:none">
+      <p id="previewCount"></p>
+      <div id="previewChips" class="preview-chips"></div>
+    </div>
+    <button id="saveSetBtn" class="btn btn-primary" onclick="saveSet()" disabled>JSON을 붙여넣어주세요</button>
+  </div>
+
+  <!-- ── 퀴즈 선택 (세트 + 필터) -->
+  <div id="quizSelectScreen" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="showScreen('homeScreen')">←</button>
+      <h1>퀴즈 설정</h1>
+    </div>
+
+    <div class="quiz-select-section">
+      <div class="section-label">Day 선택</div>
+      <div class="day-checkboxes" id="dayCheckboxes"></div>
+    </div>
+
+    <div class="quiz-select-section">
+      <div class="section-label">단어 종류</div>
+      <div class="filter-pills">
+        <button class="filter-pill active" id="pill-all" onclick="setFilter('all')">전체</button>
+        <button class="filter-pill" id="pill-vocab" onclick="setFilter('vocab')">단어장만</button>
+        <button class="filter-pill" id="pill-textbook" onclick="setFilter('textbook')">교재 표현만</button>
+      </div>
+    </div>
+
+    <div class="quiz-start-info" id="quizStartInfo">선택한 세트가 없어요</div>
+    <button class="btn btn-primary" id="goModeBtn" onclick="goToModeSelect()" disabled>모드 선택하기</button>
+  </div>
+
+  <!-- ── 모드 선택 -->
+  <div id="modeScreen" class="screen">
+    <div class="screen-header">
+      <button class="back-btn" onclick="showScreen('quizSelectScreen')">←</button>
+      <h1 id="modeSetName"></h1>
+    </div>
+    <p class="mode-subtitle">퀴즈 모드를 선택하세요</p>
+    <button class="mode-card" onclick="startQuiz(true)">
+      <div class="mode-card-top">
+        <div>
+          <div class="mode-title">병음 보면서 풀기</div>
+          <div class="mode-desc">한자 아래 병음이 보여요<br>처음 배울 때 추천</div>
+        </div>
+        <div class="mode-arrow">›</div>
+      </div>
+      <div class="mode-preview">
+        <div class="mode-preview-char">朋友</div>
+        <div class="mode-preview-reading">péngyou</div>
+      </div>
+    </button>
+    <button class="mode-card" onclick="startQuiz(false)">
+      <div class="mode-card-top">
+        <div>
+          <div class="mode-title">병음 없이 풀기</div>
+          <div class="mode-desc">한자만 보고 뜻 맞추기<br>실력 확인할 때 추천</div>
+        </div>
+        <div class="mode-arrow">›</div>
+      </div>
+      <div class="mode-preview">
+        <div class="mode-preview-char">朋友</div>
+        <div class="mode-preview-reading" style="color:transparent">péngyou</div>
+      </div>
+    </button>
+  </div>
+
+  <!-- ── 퀴즈 -->
+  <div id="quizScreen" class="screen">
+    <div class="quiz-nav">
+      <button class="back-btn" onclick="showScreen('modeScreen')">←</button>
+      <div class="progress-bar-wrap"><div class="progress-bar" id="progressBar" style="width:0%"></div></div>
+      <div class="quiz-counter" id="quizCounter">1/10</div>
+    </div>
+    <div class="quiz-badge-row">
+      <span class="quiz-set-name" id="quizSetName"></span>
+      <span class="quiz-mode-badge" id="modeBadge"></span>
+    </div>
+    <div class="hanja-card">
+      <div class="hanja-char" id="hanjaChar"></div>
+      <div class="hanja-reading" id="hanjaReading"></div>
+    </div>
+    <div class="options-grid" id="optionsGrid"></div>
+    <div id="feedback" class="feedback" style="display:none"></div>
+    <button id="nextBtn" class="btn btn-primary" onclick="nextQuestion()" style="display:none"></button>
+  </div>
+
+  <!-- ── 결과 -->
+  <div id="resultScreen" class="screen">
+    <div class="result-header">
+      <div class="result-emoji" id="resultEmoji">🎉</div>
+      <div class="result-set-name" id="resultSetName"></div>
+      <div class="result-score" id="resultScore">0<span>/0</span></div>
+      <div class="result-pct" id="resultPct"></div>
+    </div>
+
+    <div class="result-toggle-row">
+      <button class="result-toggle-btn" id="showOkBtn" onclick="showResultList('ok')">맞은 단어</button>
+      <button class="result-toggle-btn" id="showFailBtn" onclick="showResultList('fail')">틀린 단어</button>
+    </div>
+    <div class="result-list" id="resultList"></div>
+
+    <div class="btn-stack">
+      <button class="btn btn-primary" onclick="retryQuiz()">같은 모드로 다시 풀기</button>
+      <button class="btn btn-outline" id="switchModeBtn" onclick="switchMode()"></button>
+      <button class="btn btn-ghost" onclick="showScreen('homeScreen')">세트 목록으로</button>
+    </div>
+  </div>
+
+</div>
+<script>
+// ── 상태
+const STORAGE_KEY = 'hanja_quiz_sets_v4';
+let sets = [];
+let selectedDays = new Set();
+let selectedFilter = 'all';
+let selectedWordType = 'vocab';
+let activeSet = null; // 병합된 임시 세트
+let showPinyin = true;
+let quizWords = [];
+let currentIdx = 0;
+let score = 0;
+let results = [];
+let resultView = null; // 'ok' | 'fail' | null
+
+function shuffle(arr) { return [...arr].sort(() => Math.random() - 0.5); }
+function loadSets() { try { sets = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]'); } catch { sets = []; } }
+function saveSets() { try { localStorage.setItem(STORAGE_KEY, JSON.stringify(sets)); } catch {} }
+
+// ── 화면 전환
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0, 0);
+  if (id === 'homeScreen') renderSetList();
+  if (id === 'quizSelectScreen') renderQuizSelect();
+}
+
+// ── 홈: 세트 목록
+function renderSetList() {
+  loadSets();
+  const el = document.getElementById('setList');
+  if (!sets.length) {
+    el.innerHTML = `<div class="empty-state">
+      <div class="empty-icon">📋</div>
+      <div class="empty-title">아직 세트가 없어요</div>
+      <div class="empty-desc">Claude 채팅에 단어장 사진을 올리고<br>+ 새 세트를 눌러 추가해보세요</div>
+    </div>`;
+    return;
+  }
+  el.innerHTML = sets.map(set => {
+    const vCount = set.words.filter(w => w.type === 'vocab').length;
+    const tCount = set.words.filter(w => w.type === 'textbook').length;
+    const badges = [
+      vCount ? `<span class="type-badge vocab">단어장 ${vCount}</span>` : '',
+      tCount ? `<span class="type-badge textbook">교재 ${tCount}</span>` : ''
+    ].join('');
+    return `<div class="set-card">
+      <div class="set-card-header">
+        <div class="set-card-left">
+          <div class="set-name">${set.name}</div>
+          <div class="set-meta">${set.words.length}개 단어 · ${set.createdAt}</div>
+          <div class="set-type-badges">${badges}</div>
+        </div>
+        <button class="delete-btn" onclick="deleteSet('${set.id}')">✕</button>
+      </div>
+      <div class="char-chips">
+        ${set.words.slice(0,7).map(w=>`<span class="char-chip">${w.char}</span>`).join('')}
+        ${set.words.length>7?`<span class="chip-more">+${set.words.length-7}</span>`:''}
+      </div>
+      <button class="start-btn" onclick="openQuizSelect('${set.id}')">퀴즈 시작 →</button>
+    </div>`;
+  }).join('');
+}
+
+function deleteSet(id) {
+  sets = sets.filter(s => s.id !== id);
+  saveSets(); renderSetList();
+}
+
+// ── 퀴즈 선택 화면
+function openQuizSelect(preSelectId) {
+  loadSets();
+  selectedDays = preSelectId ? new Set([preSelectId]) : new Set();
+  selectedFilter = 'all';
+  showScreen('quizSelectScreen');
+}
+
+function renderQuizSelect() {
+  const container = document.getElementById('dayCheckboxes');
+  container.innerHTML = sets.map(set => {
+    const vCount = set.words.filter(w => w.type === 'vocab').length;
+    const tCount = set.words.filter(w => w.type === 'textbook').length;
+    const checked = selectedDays.has(set.id) ? 'checked' : '';
+    return `<label class="day-check-item">
+      <input type="checkbox" ${checked} onchange="toggleDay('${set.id}', this.checked)" />
+      <div class="day-check-label">
+        <div class="day-check-name">${set.name}</div>
+        <div class="day-check-meta">${set.words.length}개 단어 · ${set.createdAt}</div>
+        <div class="day-check-badges">
+          ${vCount ? `<span class="type-badge vocab">단어장 ${vCount}</span>` : ''}
+          ${tCount ? `<span class="type-badge textbook">교재 ${tCount}</span>` : ''}
+        </div>
+      </div>
+    </label>`;
+  }).join('');
+  updateQuizStartInfo();
+}
+
+function toggleDay(id, checked) {
+  if (checked) selectedDays.add(id); else selectedDays.delete(id);
+  updateQuizStartInfo();
+}
+
+function setFilter(f) {
+  selectedFilter = f;
+  ['all','vocab','textbook'].forEach(k => {
+    document.getElementById('pill-'+k).classList.toggle('active', k === f);
+  });
+  updateQuizStartInfo();
+}
+
+function updateQuizStartInfo() {
+  const infoEl = document.getElementById('quizStartInfo');
+  const goBtn = document.getElementById('goModeBtn');
+  if (!selectedDays.size) {
+    infoEl.innerHTML = 'Day를 하나 이상 선택해주세요';
+    goBtn.disabled = true; return;
+  }
+  let words = [];
+  selectedDays.forEach(id => {
+    const s = sets.find(x => x.id === id);
+    if (!s) return;
+    const filtered = selectedFilter === 'all' ? s.words
+      : s.words.filter(w => w.type === selectedFilter);
+    words = words.concat(filtered);
+  });
+  // 중복 제거
+  const seen = new Set();
+  words = words.filter(w => { if(seen.has(w.char)) return false; seen.add(w.char); return true; });
+
+  const dayNames = [...selectedDays].map(id => sets.find(s=>s.id===id)?.name).filter(Boolean).join(', ');
+  const filterLabel = selectedFilter==='all' ? '전체' : selectedFilter==='vocab' ? '단어장' : '교재 표현';
+  if (!words.length) {
+    infoEl.innerHTML = `<strong>${dayNames}</strong> · ${filterLabel} — 단어 없음`;
+    goBtn.disabled = true;
+  } else {
+    infoEl.innerHTML = `<strong>${dayNames}</strong> · ${filterLabel} <strong>${words.length}개</strong>`;
+    goBtn.disabled = false;
+  }
+}
+
+function goToModeSelect() {
+  // 병합 단어 빌드
+  let words = [];
+  selectedDays.forEach(id => {
+    const s = sets.find(x => x.id === id);
+    if (!s) return;
+    const filtered = selectedFilter === 'all' ? s.words : s.words.filter(w => w.type === selectedFilter);
+    words = words.concat(filtered);
+  });
+  const seen = new Set();
+  words = words.filter(w => { if(seen.has(w.char)) return false; seen.add(w.char); return true; });
+
+  const dayNames = [...selectedDays].map(id => sets.find(s=>s.id===id)?.name).filter(Boolean).join(' + ');
+  const filterLabel = selectedFilter==='all' ? '' : selectedFilter==='vocab' ? ' · 단어장' : ' · 교재';
+  activeSet = { name: dayNames + filterLabel, words };
+  document.getElementById('modeSetName').textContent = activeSet.name;
+  showScreen('modeScreen');
+}
+
+// ── 새 세트
+let currentType = 'vocab';
+function setType(t) {
+  currentType = t;
+  document.getElementById('typeVocab').classList.toggle('active', t==='vocab');
+  document.getElementById('typeTextbook').classList.toggle('active', t==='textbook');
+}
+
+function handleJsonInput() {
+  const text = document.getElementById('jsonInput').value;
+  const errEl = document.getElementById('jsonError');
+  const prevEl = document.getElementById('jsonPreview');
+  const saveBtn = document.getElementById('saveSetBtn');
+  errEl.style.display = 'none'; prevEl.style.display = 'none';
+  saveBtn.disabled = true; saveBtn.textContent = 'JSON을 붙여넣어주세요';
+  if (!text.trim()) return;
+  try {
+    const clean = text.replace(/```json|```/g,'').trim();
+    const s = clean.indexOf('['), e = clean.lastIndexOf(']');
+    if (s<0||e<0) throw new Error('JSON 배열을 찾을 수 없어요');
+    const words = JSON.parse(clean.slice(s, e+1));
+    if (!words.length) throw new Error('단어가 없어요');
+    document.getElementById('previewCount').textContent = `✓ ${words.length}개 단어 인식됨`;
+    document.getElementById('previewChips').innerHTML =
+      words.slice(0,10).map(w=>`<span class="preview-chip">${w.char}</span>`).join('') +
+      (words.length>10?`<span style="font-size:12px;color:#7a9;align-self:center">+${words.length-10}</span>`:'');
+    prevEl.style.display = 'block';
+    const name = document.getElementById('setNameInput').value.trim();
+    saveBtn.disabled = false;
+    saveBtn.textContent = name ? `"${name}" 저장하고 시작` : '저장하고 시작';
+  } catch(e) {
+    errEl.textContent = '⚠ ' + e.message; errEl.style.display = 'block';
+  }
+}
+
+function saveSet() {
+  const nameEl = document.getElementById('setNameInput');
+  const text = document.getElementById('jsonInput').value;
+  const name = nameEl.value.trim() || `Day ${sets.length+1}`;
+  try {
+    const clean = text.replace(/```json|```/g,'').trim();
+    const s = clean.indexOf('['), e = clean.lastIndexOf(']');
+    const words = JSON.parse(clean.slice(s,e+1));
+    const newSet = {
+      id: Date.now().toString(), name,
+      words: words.map(w => ({
+        ...w,
+        type: currentType,
+        distractors: Array.isArray(w.distractors) && w.distractors.length>=3 ? w.distractors.slice(0,3) : ['모르겠음','다시보기','건너뜀']
+      })),
+      createdAt: new Date().toLocaleDateString('ko-KR')
+    };
+    sets.unshift(newSet); saveSets();
+    nameEl.value = '';
+    document.getElementById('jsonInput').value = '';
+    document.getElementById('jsonPreview').style.display = 'none';
+    document.getElementById('saveSetBtn').disabled = true;
+    document.getElementById('saveSetBtn').textContent = 'JSON을 붙여넣어주세요';
+    openQuizSelect(newSet.id);
+  } catch(e) { alert('저장 실패: '+e.message); }
+}
+
+document.getElementById('newSetBtn').addEventListener('click', () => {
+  loadSets();
+  document.getElementById('setNameInput').value = `Day ${sets.length+1}`;
+  setType('vocab');
+  showScreen('newScreen');
+});
+
+// ── 퀴즈
+function startQuiz(pinyin) {
+  showPinyin = pinyin;
+  quizWords = shuffle(activeSet.words);
+  currentIdx = 0; score = 0; results = [];
+  showQuestion();
+  showScreen('quizScreen');
+}
+
+function showQuestion() {
+  const q = quizWords[currentIdx];
+  const total = quizWords.length;
+  document.getElementById('progressBar').style.width = (currentIdx/total*100)+'%';
+  document.getElementById('quizCounter').textContent = `${currentIdx+1}/${total}`;
+  document.getElementById('quizSetName').textContent = activeSet.name;
+  const badge = document.getElementById('modeBadge');
+  badge.textContent = showPinyin ? '병음 있음' : '병음 없음';
+  badge.style.cssText = showPinyin
+    ? 'background:#eef3ff;color:#4466cc;border:1px solid #ccd8f5'
+    : 'background:#f5f5f7;color:#888;border:1px solid #e5e5e5';
+  document.getElementById('hanjaChar').textContent = q.char;
+  const rEl = document.getElementById('hanjaReading');
+  rEl.textContent = q.reading;
+  rEl.className = 'hanja-reading' + (showPinyin ? '' : ' hidden');
+  document.getElementById('feedback').style.display = 'none';
+  document.getElementById('nextBtn').style.display = 'none';
+  const opts = shuffle([q.meaning, ...q.distractors.slice(0,3)]);
+  document.getElementById('optionsGrid').innerHTML = opts.map(opt =>
+    `<button class="option-btn" onclick="pickAnswer(${JSON.stringify(opt)})">${opt}</button>`
+  ).join('');
+}
+
+function pickAnswer(selected) {
+  const q = quizWords[currentIdx];
+  const correct = selected === q.meaning;
+  if (correct) score++;
+  results.push({ word: q, correct, selected });
+  document.querySelectorAll('.option-btn').forEach(btn => {
+    btn.disabled = true;
+    const t = btn.textContent.trim();
+    if (t === q.meaning) btn.classList.add('correct');
+    else if (t === selected && !correct) btn.classList.add('wrong');
+  });
+  const fb = document.getElementById('feedback');
+  fb.className = 'feedback ' + (correct ? 'correct' : 'wrong');
+  const readingHint = !showPinyin ? `<span class="feedback-reading">(${q.reading})</span>` : '';
+  fb.innerHTML = correct ? `✓ 정답!${readingHint}` : `✗ 정답: ${q.meaning}${readingHint}`;
+  fb.style.display = 'block';
+  const nb = document.getElementById('nextBtn');
+  nb.textContent = currentIdx+1 < quizWords.length ? '다음 →' : '결과 보기';
+  nb.style.display = 'block';
+}
+
+function nextQuestion() {
+  currentIdx++;
+  if (currentIdx < quizWords.length) showQuestion(); else showResult();
+}
+
+// ── 결과
+function showResult() {
+  const total = results.length;
+  const pct = Math.round(score/total*100);
+  document.getElementById('resultEmoji').textContent = pct>=80?'🎉':pct>=50?'👍':'💪';
+  document.getElementById('resultSetName').textContent = `${activeSet.name} · ${showPinyin?'병음 있음':'병음 없음'}`;
+  document.getElementById('resultScore').innerHTML = `${score}<span>/${total}</span>`;
+  document.getElementById('resultPct').textContent = `정답률 ${pct}%`;
+  document.getElementById('switchModeBtn').textContent = showPinyin ? '병음 없이 도전하기' : '병음 보면서 복습하기';
+  // 토글 버튼 카운트
+  const okCount = results.filter(r=>r.correct).length;
+  const failCount = results.length - okCount;
+  document.getElementById('showOkBtn').textContent = `맞은 단어 ${okCount}개`;
+  document.getElementById('showFailBtn').textContent = `틀린 단어 ${failCount}개`;
+  // 기본으로 틀린 단어 표시
+  resultView = null;
+  document.getElementById('resultList').innerHTML = '';
+  document.getElementById('showOkBtn').className = 'result-toggle-btn';
+  document.getElementById('showFailBtn').className = 'result-toggle-btn';
+  showScreen('resultScreen');
+}
+
+function showResultList(type) {
+  resultView = resultView === type ? null : type;
+  const okBtn = document.getElementById('showOkBtn');
+  const failBtn = document.getElementById('showFailBtn');
+  okBtn.className = 'result-toggle-btn' + (resultView==='ok'?' active-ok':'');
+  failBtn.className = 'result-toggle-btn' + (resultView==='fail'?' active-fail':'');
+  const listEl = document.getElementById('resultList');
+  if (!resultView) { listEl.innerHTML = ''; return; }
+  const filtered = results.filter(r => resultView==='ok' ? r.correct : !r.correct);
+  if (!filtered.length) {
+    listEl.innerHTML = `<div class="result-empty">${resultView==='ok'?'맞은 단어가 없어요':'틀린 단어가 없어요 🎉'}</div>`;
+    return;
+  }
+  listEl.innerHTML = filtered.map(r => `
+    <div class="result-item ${r.correct?'ok':'fail'}">
+      <span class="result-char">${r.word.char}</span>
+      <div class="result-info">
+        <div class="result-meaning">${r.word.meaning}</div>
+        <div class="result-reading">${r.word.reading}</div>
+      </div>
+      <span class="result-icon">${r.correct?'✓':'✗'}</span>
+    </div>`).join('');
+}
+
+function retryQuiz() { startQuiz(showPinyin); }
+function switchMode() { startQuiz(!showPinyin); }
+
+// ── 초기화
+loadSets();
+renderSetList();
+document.getElementById('setNameInput').value = `Day ${sets.length+1}`;
+</script>
+<script>
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(()=>{}));
+}
+</script>
+</body>
+</html>
